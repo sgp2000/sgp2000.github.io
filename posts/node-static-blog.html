@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>try{var t=localStorage.getItem('theme');if(!t)t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+<title>用 300 行 Node.js 写一个零依赖静态博客生成器 · 插电像素眼</title>
+<meta name="description" content="不装任何 npm 包，只用 Node.js 标准库，从零实现一个 Markdown → HTML 的静态博客生成器，顺带理解静态站点的本质。">
+<meta name="author" content="插电像素眼">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="canonical" href="https://sgp2000.github.io/posts/node-static-blog.html">
+<meta name="theme-color" content="#10b981" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#282a36" media="(prefers-color-scheme: dark)">
+<link rel="alternate" type="application/rss+xml" title="插电像素眼 · RSS" href="../feed.xml">
+<meta property="og:site_name" content="插电像素眼">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:title" content="用 300 行 Node.js 写一个零依赖静态博客生成器 · 插电像素眼">
+<meta property="og:description" content="不装任何 npm 包，只用 Node.js 标准库，从零实现一个 Markdown → HTML 的静态博客生成器，顺带理解静态站点的本质。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://sgp2000.github.io/posts/node-static-blog.html">
+<meta property="og:image" content="https://sgp2000.github.io/assets/og/home.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="插电像素眼">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="article:published_time" content="2026-11-22T00:00:00.000Z">
+<meta property="article:tag" content="Node.js">
+<meta property="article:tag" content="前端">
+<meta property="article:tag" content="教程">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/style.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"用 300 行 Node.js 写一个零依赖静态博客生成器","description":"不装任何 npm 包，只用 Node.js 标准库，从零实现一个 Markdown → HTML 的静态博客生成器，顺带理解静态站点的本质。","datePublished":"2026-11-22T00:00:00.000Z","dateModified":"2026-11-22T00:00:00.000Z","inLanguage":"zh-CN","author":{"@type":"Person","name":"插电像素眼","url":"https://sgp2000.github.io/about.html"},"publisher":{"@type":"Organization","name":"插电像素眼","logo":{"@type":"ImageObject","url":"https://sgp2000.github.io/assets/og/home.jpg"}},"image":["https://sgp2000.github.io/assets/og/home.jpg"],"mainEntityOfPage":{"@type":"WebPage","@id":"https://sgp2000.github.io/posts/node-static-blog.html"},"keywords":"Node.js,前端,教程","articleSection":"Node.js","isPartOf":{"@type":"WebSite","@id":"https://sgp2000.github.io/#website"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首页","item":"https://sgp2000.github.io/"},{"@type":"ListItem","position":2,"name":"归档","item":"https://sgp2000.github.io/archive.html"},{"@type":"ListItem","position":3,"name":"用 300 行 Node.js 写一个零依赖静态博客生成器","item":"https://sgp2000.github.io/posts/node-static-blog.html"}]}</script>
+</head>
+<body>
+<a class="skip-link" href="#main">跳到正文</a>
+
+<div class="mobile-bar">
+  <button class="icon-btn menu-btn" id="menu-btn" type="button" aria-label="打开菜单" aria-expanded="false" aria-controls="sidebar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+  <a class="mobile-brand" href="../index.html">
+    <img src="../assets/avatar.svg" alt="" width="36" height="36">
+    <span>插电像素眼</span>
+  </a>
+  <div class="mobile-actions"><button class="icon-btn search-open" type="button" aria-label="搜索" title="搜索"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></button><button class="icon-btn theme-toggle " type="button" aria-label="切换深浅色" title="切换深浅色"><svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg><svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></button></div>
+</div>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="侧边栏">
+    <div class="sidebar-inner">
+      <div class="sidebar-top">
+        <button class="icon-btn search-open" type="button" aria-label="搜索" title="搜索 (Ctrl K)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></button>
+        <button class="icon-btn theme-toggle " type="button" aria-label="切换深浅色" title="切换深浅色"><svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg><svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></button>
+        <button class="icon-btn menu-close" id="menu-close" type="button" aria-label="关闭菜单"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+      </div>
+      <a class="sidebar-avatar" href="../index.html">
+        <img class="avatar" src="../assets/avatar.svg" alt="插电像素眼" width="96" height="96">
+      </a>
+      <p class="site-title">插电像素眼</p>
+      <p class="site-tagline">记录代码、阅读与生活的思考</p>
+      <div class="social">
+        <a href="../feed.xml" aria-label="RSS" title="RSS"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.6" fill="currentColor" stroke="none"/></svg></a>
+        <a href="mailto:your@email.com" aria-label="Email" title="Email"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m2 7 10 6 10-6"/></svg></a>
+        <a href="https://github.com/" target="_blank" rel="noopener" aria-label="GitHub" title="GitHub"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2A10 10 0 0 0 2 12c0 4.42 2.87 8.17 6.84 9.5.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.46-1.16-1.11-1.47-1.11-1.47-.9-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.9 1.52 2.34 1.08 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.02a9.5 9.5 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.38.2 2.4.1 2.65.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.68-4.57 4.93.36.31.68.92.68 1.85v2.74c0 .27.18.58.69.48A10 10 0 0 0 22 12 10 10 0 0 0 12 2z"/></svg></a>
+      </div>
+      <nav class="side-nav" aria-label="主导航">
+        <a href="../index.html" data-nav="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg><span>首页</span></a>
+        <a href="../archive.html" data-nav="archive"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v12h14V8"/><path d="M10 12h4"/></svg><span>归档</span></a>
+        <a href="../tags.html" data-nav="tags"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4 12 22l-9-9V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5" fill="currentColor" stroke="none"/></svg><span>标签</span></a>
+        <a href="../links.html" data-nav="links"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg><span>友链</span></a>
+        <a href="../about.html" data-nav="about"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg><span>关于</span></a>
+      </nav>
+    </div>
+  </aside>
+  <div class="mask" id="mask" aria-hidden="true"></div>
+  <div class="content-wrapper">
+    <main id="main">
+
+<article class="post">
+  <header class="post-header">
+    <h1 class="post-title">用 300 行 Node.js 写一个零依赖静态博客生成器</h1>
+    <div class="post-meta">
+      <span class="meta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>2026-11-22</span>
+      <span class="meta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>5 分钟阅读</span>
+      <span class="meta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg>插电像素眼</span>
+      <a class="meta meta-tag" href="../tags.html#Node.js">#Node.js</a><a class="meta meta-tag" href="../tags.html#%E5%89%8D%E7%AB%AF">#前端</a><a class="meta meta-tag" href="../tags.html#%E6%95%99%E7%A8%8B">#教程</a>
+    </div>
+  </header>
+  <div class="post-content">
+<p>静态站点生成器（SSG）早已不是新鲜事物：Hugo、Astro、Hexo、Eleventy……每一个都功能强大。但如果你和我一样，偶尔会好奇「它们到底做了什么」，最好的办法就是自己写一个。</p>
+<p>这篇文章带你用 <strong>300 行以内、零依赖</strong>的 Node.js 代码，实现一个能跑的博客生成器——其实你现在正在看的这个博客，就是它生成的。</p>
+<h2>静态站点的本质</h2>
+<p>抛开所有花哨的功能，一个 SSG 只做三件事：</p>
+<pre><code>读取内容（Markdown）→ 套用模板（HTML）→ 输出静态文件</code></pre>
+<p>就这么简单。所谓「构建」，就是批量执行这个转换。</p>
+<h2>第一步：解析 Frontmatter</h2>
+<p>文章通常长这样：</p>
+<pre><code class="language-markdown">---
+title: 我的第一篇文章
+date: 2026-11-22
+tags: [Node.js, 教程]
+---
+
+正文从这里开始……</code></pre>
+<p>用一个正则就能把 <code>---</code> 包裹的元数据抠出来，再逐行解析成对象：</p>
+<pre><code class="language-js">function parseFrontmatter(raw) {
+  const m = raw.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/);
+  if (!m) return { meta: {}, body: raw };
+  const meta = {};
+  for (const line of m[1].split(/\r?\n/)) {
+    const mm = line.match(/^(\w+)\s*:\s*(.*)$/);
+    if (mm) meta[mm[1]] = mm[2].trim().replace(/^[&quot;&#39;]|[&quot;&#39;]$/g, &#39;&#39;);
+  }
+  return { meta, body: m[2] };
+}</code></pre>
+<p>生产环境里你应该用 <code>gray-matter</code>，但理解原理之后，自己写一个也够用。</p>
+<h2>第二步：Markdown 转 HTML</h2>
+<p>完整的 Markdown 解析很复杂（CommonMark 规范有几百页），但博客常用的语法就那么几种：标题、段落、列表、引用、代码块、链接、图片、加粗斜体。</p>
+<p>写一个<strong>行扫描器</strong>即可：逐行判断当前行属于哪种块级元素，维护「是否在代码块内」「是否在列表内」等状态，遇到空行就关闭上一个块。</p>
+<p>核心思路：</p>
+<pre><code class="language-js">function mdToHtml(md) {
+  const lines = md.split(/\r?\n/);
+  const out = [];
+  let inCode = false;
+  for (const line of lines) {
+    if (line.startsWith(&#39;```&#39;)) { inCode = !inCode; continue; }
+    if (inCode) { /* 收集代码 */ continue; }
+    if (line.match(/^###?\s/)) { /* 标题 */ }
+    else if (line.match(/^[-*]\s/)) { /* 列表项 */ }
+    else if (line.trim() === &#39;&#39;) { /* 关闭块 */ }
+    else { /* 段落 */ }
+  }
+  return out.join(&#39;\n&#39;);
+}</code></pre>
+<p>行内元素（加粗、链接、代码）用一系列正则替换，注意<strong>先替换长匹配再替换短匹配</strong>（比如先 <code><em><strong></code> 再 <code></strong></code> 再 <code></em></code>）。</p>
+<h2>第三步：模板与输出</h2>
+<p>模板就是带占位符的 HTML 字符串。为了避免引入模板引擎，我直接用模板字符串拼接：</p>
+<pre><code class="language-js">function layout({ title, body }) {
+  return `&lt;!DOCTYPE html&gt;
+&lt;html&gt;
+&lt;head&gt;&lt;title&gt;${title}&lt;/title&gt;&lt;/head&gt;
+&lt;body&gt;${body}&lt;/body&gt;
+&lt;/html&gt;`;
+}</code></pre>
+<p>然后遍历所有文章，渲染首页、文章页、归档页、标签页，写入 <code>dist/</code>。最后用 <code>fs.copyFile</code> 把 CSS/JS 等静态资源拷过去。</p>
+<h2>为什么值得这么做</h2>
+<ul>
+<li><strong>彻底理解了静态站点</strong>：再去看 Astro 或 Hugo 的文档，你会发现它们只是把这套流程做得更极致、更通用。</li>
+<li><strong>完全可控</strong>：想加什么功能（RSS、站点地图、阅读时长）直接改自己的代码，不用翻第三方插件文档。</li>
+<li><strong>零依赖，永不腐烂</strong>：Node.js 标准库 API 极其稳定，这个脚本五年后大概率还能跑。而某个 SSG 的配置项，可能下个大版本就变了。</li>
+</ul>
+<h2>什么时候不该自己写</h2>
+<ul>
+<li>你需要多语言、i18n、复杂的分页、图片优化、增量构建——用成熟的 SSG。</li>
+<li>你不想维护构建工具——直接用现成的。</li>
+</ul>
+<p>但如果你的需求是「一个简单的个人博客」，自己写一个带来的掌控感和学习价值，远超那点开发时间。</p>
+<blockquote>
+<p>工具是手段，理解才是目的。造轮子的意义，不在于轮子，而在于你终于知道轮子为什么是圆的。</p>
+</blockquote>
+  </div>
+  
+<section class="related-posts" aria-label="相关文章">
+  <h2 class="related-title">相关文章</h2>
+  <ul class="related-list">
+    <li><a href="../posts/rust-first-look.html">写给前端的 Rust 初体验</a><span class="related-date">2026-11-05</span></li>
+  </ul>
+</section>
+  
+<nav class="post-nav" aria-label="文章导航">
+  <a class="post-nav-prev" href="../posts/welcome.html"><span class="post-nav-label">上一篇</span><span class="post-nav-title">你好，世界：为什么我又开始写博客</span></a>
+  <span></span>
+</nav>
+</article>
+    </main>
+    <footer class="site-footer">
+      <span>© 2026 插电像素眼</span>
+      <span class="sep">·</span>
+      <a href="../feed.xml">RSS</a>
+    </footer>
+  </div>
+</div>
+<div class="search-overlay" id="search-overlay" hidden>
+  <div class="search-dialog" role="dialog" aria-modal="true" aria-label="搜索文章">
+    <div class="search-field">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+      <input id="search-input" type="search" placeholder="输入关键词以搜索" autocomplete="off" spellcheck="false" aria-label="搜索关键词" aria-controls="search-results">
+      <kbd class="search-kbd">Esc</kbd>
+    </div>
+    <div class="search-results" id="search-results" role="listbox" aria-label="搜索结果"></div>
+  </div>
+</div>
+<script src="../assets/main.js" defer></script>
+</body>
+</html>

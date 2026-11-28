@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+<channel>
+<title>插电像素眼</title>
+<link>https://sgp2000.github.io</link>
+<description>一个关于技术、阅读与生活的个人博客</description>
+<language>zh-CN</language>
+<lastBuildDate>Sun, 22 Nov 2026 00:00:00 GMT</lastBuildDate>
+<atom:link href="https://sgp2000.github.io/feed.xml" rel="self" type="application/rss+xml"/>
+
+<item>
+<title>用 300 行 Node.js 写一个零依赖静态博客生成器</title>
+<link>https://sgp2000.github.io/posts/node-static-blog.html</link>
+<guid>https://sgp2000.github.io/posts/node-static-blog.html</guid>
+<pubDate>Sun, 22 Nov 2026 00:00:00 GMT</pubDate>
+<description>不装任何 npm 包，只用 Node.js 标准库，从零实现一个 Markdown → HTML 的静态博客生成器，顺带理解静态站点的本质。</description>
+</item>
+<item>
+<title>你好，世界：为什么我又开始写博客</title>
+<link>https://sgp2000.github.io/posts/welcome.html</link>
+<guid>https://sgp2000.github.io/posts/welcome.html</guid>
+<pubDate>Fri, 20 Nov 2026 00:00:00 GMT</pubDate>
+<description>在信息洪流里，写博客是一种慢下来的抵抗。这是这个博客的第一篇文章，也是一次重新出发。</description>
+</item>
+<item>
+<title>命令行与图形界面：效率的辩证</title>
+<link>https://sgp2000.github.io/posts/cli-vs-gui.html</link>
+<guid>https://sgp2000.github.io/posts/cli-vs-gui.html</guid>
+<pubDate>Wed, 18 Nov 2026 00:00:00 GMT</pubDate>
+<description>为什么老程序员偏爱命令行？GUI 真的更低效吗？这其实不是工具之争，而是「操作密度」与「可发现性」的权衡。</description>
+</item>
+<item>
+<title>2026 年读到的几本书，和它们留给我的</title>
+<link>https://sgp2000.github.io/posts/reading-2026.html</link>
+<guid>https://sgp2000.github.io/posts/reading-2026.html</guid>
+<pubDate>Sun, 15 Nov 2026 00:00:00 GMT</pubDate>
+<description>今年读得不多，但有几本反复翻。不求读完，只求读懂几句能用上的话。</description>
+</item>
+<item>
+<title>深度工作实践：我是怎样在嘈杂里保持专注的</title>
+<link>https://sgp2000.github.io/posts/deep-work.html</link>
+<guid>https://sgp2000.github.io/posts/deep-work.html</guid>
+<pubDate>Tue, 10 Nov 2026 00:00:00 GMT</pubDate>
+<description>通知、消息、会议、弹窗……我们的注意力被切成了碎片。分享一些我亲测有效的专注力训练方法。</description>
+</item>
+<item>
+<title>写给前端的 Rust 初体验</title>
+<link>https://sgp2000.github.io/posts/rust-first-look.html</link>
+<guid>https://sgp2000.github.io/posts/rust-first-look.html</guid>
+<pubDate>Thu, 05 Nov 2026 00:00:00 GMT</pubDate>
+<description>一个写了八年 JavaScript 的人，第一次认真学 Rust 的真实感受：痛苦、震撼，以及它反过来如何改变了我写前端的方式。</description>
+</item>
+</channel>
+</rss>
