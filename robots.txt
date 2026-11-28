@@ -1,4 +1,0 @@
-User-agent: *
-Allow: /
-
-Sitemap: https://sgp2000.github.io/sitemap.xml

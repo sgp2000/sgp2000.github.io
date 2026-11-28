@@ -1,0 +1,12 @@
+{
+  "name": "chadian-pixel-eye",
+  "version": "1.0.0",
+  "private": true,
+  "description": "插电像素眼 · 零依赖静态博客",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
