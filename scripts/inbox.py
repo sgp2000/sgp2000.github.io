@@ -264,18 +264,20 @@ def main() -> int:
         return 0
 
     image_by_stem = {p.stem: p for p in images}
+    failed = 0
     for doc in docs:
         cover = image_by_stem.pop(doc.stem, None)
         try:
             process(doc, cover)
         except Exception as exc:  # noqa: BLE001
             print(f"  ✗ 转换失败: {exc}")
+            failed += 1
             continue
 
     # 只有图片、没有对应文档的，忽略并保留在 inbox
     if image_by_stem:
         print("以下图片没有同名文档，已忽略：" + ", ".join(p.name for p in image_by_stem.values()))
-    return 0
+    return 1 if failed else 0
 
 
 if __name__ == "__main__":
