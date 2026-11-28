@@ -1,0 +1,574 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>发布台 · 插电像素眼</title>
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<script>try{var t=localStorage.getItem('theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+<style>
+:root{
+  --bg:#fff;--bg-soft:#f4f4f5;--text:#1f2937;--muted:rgba(31,41,55,.62);
+  --faint:rgba(31,41,55,.44);--border:rgba(31,41,55,.12);--primary:#10b981;
+  --primary-soft:rgba(16,185,129,.12);--danger:#dc2626;--radius:16px;
+  --font:"Droid Serif","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+:root[data-theme="dark"]{
+  --bg:#282a36;--bg-soft:#21222c;--text:#f8f8f2;--muted:rgba(248,248,242,.64);
+  --faint:rgba(248,248,242,.42);--border:rgba(248,248,242,.12);--primary:#ff79c6;
+  --primary-soft:rgba(255,121,198,.14);--danger:#ff6b81;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#282a36;--bg-soft:#21222c;--text:#f8f8f2;--muted:rgba(248,248,242,.64);
+    --faint:rgba(248,248,242,.42);--border:rgba(248,248,242,.12);--primary:#ff79c6;
+    --primary-soft:rgba(255,121,198,.14);--danger:#ff6b81;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:18px/1.5 var(--font);
+  -webkit-font-smoothing:antialiased;transition:background-color .25s,color .25s}
+a{color:inherit}
+.wrap{max-width:860px;margin:0 auto;padding:2.5rem 1.25rem 5rem}
+header.top{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:2rem}
+.brand{display:flex;align-items:center;gap:.7rem;font-weight:800;font-size:1.35rem;letter-spacing:-.02em}
+.brand img{width:40px;height:40px;border-radius:50%}
+.top a.back{font-size:.95rem;color:var(--muted);text-decoration:none}
+.top a.back:hover{color:var(--text)}
+h1{font-size:1.6rem;margin:0 0 .35rem;letter-spacing:-.02em}
+.sub{color:var(--muted);font-size:.95rem;margin:0 0 2rem}
+.card{background:var(--bg-soft);border:1px solid var(--border);border-radius:var(--radius);
+  padding:1.5rem;margin-bottom:1.25rem}
+.card h2{font-size:1.05rem;margin:0 0 1rem;display:flex;align-items:center;gap:.5rem}
+.card h2 .num{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;
+  border-radius:50%;background:var(--primary-soft);color:var(--primary);font-size:.8rem;font-weight:700}
+label.f{display:block;margin-bottom:1rem}
+label.f:last-child{margin-bottom:0}
+.f-label{display:block;font-size:.88rem;color:var(--muted);margin-bottom:.4rem}
+input[type=text],input[type=password],textarea{
+  width:100%;background:var(--bg);color:var(--text);border:1px solid var(--border);
+  border-radius:10px;padding:.65rem .8rem;font:inherit;font-size:1rem;outline:none}
+input:focus,textarea:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-soft)}
+textarea{resize:vertical;line-height:1.6}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+@media (max-width:640px){.row{grid-template-columns:1fr}}
+.hint{font-size:.8rem;color:var(--faint);line-height:1.5;margin:.35rem 0 0}
+.hint code{font-family:var(--mono);font-size:.78rem;background:var(--primary-soft);padding:.05em .35em;border-radius:4px}
+.cover{display:grid;grid-template-columns:224px 1fr;gap:1.25rem;align-items:start}
+@media (max-width:640px){.cover{grid-template-columns:1fr}}
+.preview{width:224px;max-width:100%;aspect-ratio:7/5;border-radius:12px;overflow:hidden;
+  background:linear-gradient(135deg,#34d399,#059669);display:flex;align-items:center;justify-content:center;
+  color:#fff;font-size:.85rem;text-align:center;position:relative}
+.preview img{width:100%;height:100%;object-fit:cover;display:block}
+.btns{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center}
+.btn{display:inline-flex;align-items:center;gap:.4rem;border:1px solid var(--border);background:var(--bg);
+  color:var(--text);border-radius:10px;padding:.55rem 1rem;font:inherit;font-size:.92rem;cursor:pointer;
+  transition:border-color .2s,background .2s,transform .1s}
+.btn:hover{border-color:var(--primary)}
+.btn:active{transform:translateY(1px)}
+.btn.primary{background:var(--primary);border-color:var(--primary);color:#fff;font-weight:600}
+:root[data-theme="dark"] .btn.primary{color:#282a36}
+.btn.ghost{background:transparent;color:var(--muted)}
+.btn[disabled]{opacity:.55;cursor:not-allowed}
+.publish-bar{display:flex;flex-wrap:wrap;gap:.75rem;align-items:center;margin-top:.5rem}
+.status{font-size:.85rem;color:var(--muted)}
+.status.ok{color:var(--primary)}
+.status.err{color:var(--danger)}
+#log{display:none;margin:1rem 0 0;padding:.9rem 1rem;background:var(--bg);border:1px solid var(--border);
+  border-radius:10px;font-family:var(--mono);font-size:.8rem;line-height:1.7;white-space:pre-wrap;
+  max-height:280px;overflow:auto}
+#body{min-height:320px;font-family:var(--mono);font-size:.9rem}
+.body-head{display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:.6rem;flex-wrap:wrap}
+.count{font-size:.8rem;color:var(--faint)}
+footer.foot{margin-top:2.5rem;font-size:.8rem;color:var(--faint);text-align:center;line-height:1.8}
+footer.foot a{color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="/"><img src="/assets/avatar.svg" alt=""><span>发布台</span></a>
+    <a class="back" href="/">← 返回博客</a>
+  </header>
+
+  <h1>写一篇新文章</h1>
+  <p class="sub">标题、封面、正文分开填写；发布后由 GitHub Actions 自动构建上线。</p>
+
+  <section class="card">
+    <h2><span class="num">1</span>文章信息</h2>
+    <label class="f">
+      <span class="f-label">标题 *</span>
+      <input id="title" type="text" placeholder="例如：为什么我把博客搬到了 GitHub" autocomplete="off">
+    </label>
+    <div class="row">
+      <label class="f">
+        <span class="f-label">链接地址</span>
+        <input id="slug" type="text" placeholder="留空自动生成，建议英文或拼音" autocomplete="off" spellcheck="false">
+        <span class="hint">决定文章网址：/posts/<code>此字段</code>.html</span>
+      </label>
+      <label class="f">
+        <span class="f-label">标签</span>
+        <input id="tags" type="text" placeholder="随笔, 思考（逗号分隔）" autocomplete="off">
+      </label>
+    </div>
+    <label class="f">
+      <span class="f-label">摘要</span>
+      <textarea id="excerpt" rows="2" placeholder="留空则自动截取正文开头"></textarea>
+    </label>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">2</span>封面</h2>
+    <div class="cover">
+      <div class="preview" id="preview"><span>未选择封面</span></div>
+      <div>
+        <div class="btns">
+          <label class="btn" for="cover-file">选择本地图片</label>
+          <input id="cover-file" type="file" accept="image/*" hidden>
+          <button class="btn" id="cover-ai" type="button">AI 生成封面</button>
+          <button class="btn ghost" id="cover-clear" type="button" hidden>移除</button>
+        </div>
+        <p class="hint">上传后自动压缩为 WebP（宽度上限 1120px）。不选图片时，发布会自动生成一张。</p>
+        <p class="status" id="cover-status">未选择封面，发布时将自动生成</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">3</span>正文</h2>
+    <div class="body-head">
+      <div class="btns">
+        <label class="btn" for="body-file">导入 Markdown 文件</label>
+        <input id="body-file" type="file" accept=".md,.markdown,.txt,text/markdown,text/plain" hidden>
+      </div>
+      <span class="count" id="body-count">0 字</span>
+    </div>
+    <textarea id="body" placeholder="直接粘贴或书写 Markdown…"></textarea>
+    <p class="hint">Word / PDF / PPT 等文件，请到 <a href="#" id="inbox-link">inbox 上传入口</a> 投递，会自动转换。</p>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">4</span>发布</h2>
+    <label class="f">
+      <span class="f-label">GitHub Token</span>
+      <input id="token" type="password" placeholder="github_pat_..." autocomplete="off" spellcheck="false">
+    </label>
+    <p class="hint">
+      需 Fine-grained token，仅勾选本仓库的 <code>Contents: Read and write</code>。
+      令牌只保存在当前浏览器 localStorage，不会发往任何第三方。
+    </p>
+    <div class="publish-bar">
+      <button class="btn primary" id="publish" type="button">发布文章</button>
+      <button class="btn ghost" id="test" type="button">测试连接</button>
+      <span class="status" id="status"></span>
+    </div>
+    <pre id="log"></pre>
+  </section>
+
+  <footer class="foot">
+    发布后约 1 分钟上线 · <a href="https://github.com/sgp2000/sgp2000.github.io/actions" target="_blank" rel="noopener">查看构建</a><br>
+    当前站点：<a href="https://sgp2000.github.io/" target="_blank" rel="noopener">sgp2000.github.io</a>
+  </footer>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var OWNER = 'sgp2000', REPO = 'sgp2000.github.io', BRANCH = 'main';
+  var API = 'https://api.github.com';
+  var $ = function (s) { return document.querySelector(s); };
+  var state = { cover: null, coverName: '', coverUrl: '', busy: false };
+
+  var titleEl = $('#title'), slugEl = $('#slug'), tagsEl = $('#tags'),
+      excerptEl = $('#excerpt'), bodyEl = $('#body'), tokenEl = $('#token'),
+      previewEl = $('#preview'), coverStatus = $('#cover-status'),
+      clearBtn = $('#cover-clear'), statusEl = $('#status'), logEl = $('#log'),
+      bodyCount = $('#body-count'), publishBtn = $('#publish');
+
+  $('#inbox-link').href = 'https://github.com/' + OWNER + '/' + REPO + '/upload/main/inbox';
+  tokenEl.value = localStorage.getItem('publish_token') || '';
+
+  function log(msg) {
+    logEl.style.display = 'block';
+    logEl.textContent += msg + '\n';
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+  function setStatus(msg, kind) {
+    statusEl.textContent = msg || '';
+    statusEl.className = 'status' + (kind ? ' ' + kind : '');
+  }
+  function fail(msg) {
+    setStatus(msg, 'err');
+    log('✗ ' + msg);
+  }
+
+  // ---------- 标题 / 地址 ----------
+  function slugify(t) {
+    return String(t).toLowerCase().normalize('NFKD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '');
+  }
+  function fallbackSlug() {
+    var d = new Date();
+    var ds = d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
+    return 'post-' + ds + '-' + Math.random().toString(36).slice(2, 6);
+  }
+  var slugTouched = false;
+  slugEl.addEventListener('input', function () { slugTouched = slugEl.value.trim() !== ''; });
+  titleEl.addEventListener('input', function () {
+    if (slugTouched) return;
+    var s = slugify(titleEl.value);
+    slugEl.value = s || '';
+    autoSave();
+  });
+  function pickSlug() {
+    var s = slugEl.value.trim() || slugify(titleEl.value) || fallbackSlug();
+    s = s.toLowerCase().replace(/[^a-z0-9-]/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '');
+    return s || fallbackSlug();
+  }
+
+  // ---------- 图片转 WebP ----------
+  function b64FromBytes(bytes) {
+    var bin = '', chunk = 0x8000;
+    for (var i = 0; i < bytes.length; i += chunk) {
+      bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+    }
+    return btoa(bin);
+  }
+  function b64Text(str) {
+    return b64FromBytes(new TextEncoder().encode(str));
+  }
+  function loadImg(blob) {
+    return new Promise(function (resolve, reject) {
+      var url = URL.createObjectURL(blob);
+      var img = new Image();
+      img.onload = function () { URL.revokeObjectURL(url); resolve(img); };
+      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('无法读取这张图片')); };
+      img.src = url;
+    });
+  }
+  function toWebp(blob, maxW, quality) {
+    maxW = maxW || 1120; quality = quality || 0.86;
+    return loadImg(blob).then(function (img) {
+      var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+      if (!w || !h) throw new Error('图片尺寸异常');
+      var scale = Math.min(1, maxW / w);
+      var cw = Math.max(1, Math.round(w * scale)), ch = Math.max(1, Math.round(h * scale));
+      var canvas = document.createElement('canvas');
+      canvas.width = cw; canvas.height = ch;
+      canvas.getContext('2d').drawImage(img, 0, 0, cw, ch);
+      return new Promise(function (resolve, reject) {
+        canvas.toBlob(function (out) {
+          if (!out) return reject(new Error('WebP 编码失败'));
+          if (out.type !== 'image/webp') return reject(new Error('当前浏览器不支持 WebP 编码，请换 Chrome / Edge / 新版 Safari'));
+          resolve(out);
+        }, 'image/webp', quality);
+      });
+    });
+  }
+  function showCover(blob, name) {
+    if (state.coverUrl) URL.revokeObjectURL(state.coverUrl);
+    state.cover = blob; state.coverName = name;
+    state.coverUrl = URL.createObjectURL(blob);
+    previewEl.innerHTML = '';
+    var img = new Image();
+    img.src = state.coverUrl;
+    img.alt = '封面预览';
+    previewEl.appendChild(img);
+    clearBtn.hidden = false;
+    coverStatus.textContent = name + ' · ' + Math.round(blob.size / 1024) + ' KB · WebP';
+    coverStatus.className = 'status ok';
+  }
+  function clearCover() {
+    if (state.coverUrl) URL.revokeObjectURL(state.coverUrl);
+    state.cover = null; state.coverName = ''; state.coverUrl = '';
+    previewEl.innerHTML = '<span>未选择封面</span>';
+    clearBtn.hidden = true;
+    coverStatus.textContent = '未选择封面，发布时将自动生成';
+    coverStatus.className = 'status';
+  }
+  $('#cover-file').addEventListener('change', function (e) {
+    var f = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!f) return;
+    coverStatus.textContent = '正在转换为 WebP…';
+    coverStatus.className = 'status';
+    toWebp(f).then(function (blob) {
+      showCover(blob, f.name.replace(/\.[^.]+$/, '') + '.webp');
+    }).catch(function (err) {
+      coverStatus.textContent = err.message;
+      coverStatus.className = 'status err';
+    });
+  });
+  clearBtn.addEventListener('click', clearCover);
+
+  // ---------- AI 封面 ----------
+  function aiPrompt() {
+    var t = titleEl.value.trim() || '代码、阅读与生活';
+    return 'Minimal flat vector editorial illustration for a blog post about: ' + t +
+      '. Emerald green #10b981 and deep forest green palette on off-white background, ' +
+      'geometric composition, subtle paper grain, generous negative space, clean and calm, ' +
+      'wide horizontal composition, no text, no letters, no watermark.';
+  }
+  function genAiCover() {
+    var url = 'https://image.pollinations.ai/prompt/' + encodeURIComponent(aiPrompt()) +
+      '?width=1120&height=800&nologo=true&seed=' + Math.floor(Math.random() * 1e9);
+    return fetch(url, { cache: 'no-store' }).then(function (res) {
+      if (!res.ok) throw new Error('生图接口返回 ' + res.status);
+      return res.blob();
+    }).then(function (blob) {
+      if (!/^image\//.test(blob.type)) throw new Error('生图返回的不是图片');
+      return toWebp(blob);
+    });
+  }
+  $('#cover-ai').addEventListener('click', function () {
+    var btn = this;
+    btn.disabled = true;
+    coverStatus.textContent = 'AI 正在生成封面…（约 10–30 秒）';
+    coverStatus.className = 'status';
+    genAiCover().then(function (blob) {
+      showCover(blob, 'ai-cover.webp');
+      coverStatus.textContent = 'AI 封面已生成 · ' + Math.round(blob.size / 1024) + ' KB · WebP';
+    }).catch(function (err) {
+      coverStatus.textContent = 'AI 生成失败：' + err.message;
+      coverStatus.className = 'status err';
+    }).then(function () {
+      btn.disabled = false;
+    });
+  });
+
+  // ---------- 正文 ----------
+  function updateCount() {
+    var n = bodyEl.value.replace(/\s/g, '').length;
+    bodyCount.textContent = n + ' 字';
+  }
+  bodyEl.addEventListener('input', function () { updateCount(); autoSave(); });
+  $('#body-file').addEventListener('change', function (e) {
+    var f = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!f) return;
+    f.text().then(function (text) {
+      bodyEl.value = text.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, '');
+      updateCount();
+      // 从文件中提取标题
+      var m = text.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+      if (m) {
+        var tm = m[1].match(/^title\s*:\s*["']?(.+?)["']?\s*$/m);
+        if (tm && !titleEl.value.trim()) titleEl.value = tm[1];
+      } else {
+        var h = text.match(/^#\s+(.+)$/m);
+        if (h && !titleEl.value.trim()) titleEl.value = h[1];
+      }
+    });
+  });
+
+  // ---------- 草稿 ----------
+  var saveTimer = 0;
+  function autoSave() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(function () {
+      try {
+        localStorage.setItem('publish_draft', JSON.stringify({
+          title: titleEl.value, slug: slugEl.value, tags: tagsEl.value,
+          excerpt: excerptEl.value, body: bodyEl.value
+        }));
+      } catch (e) { /* 忽略配额错误 */ }
+    }, 500);
+  }
+  [titleEl, slugEl, tagsEl, excerptEl].forEach(function (el) {
+    el.addEventListener('input', autoSave);
+  });
+  try {
+    var draft = JSON.parse(localStorage.getItem('publish_draft') || 'null');
+    if (draft) {
+      titleEl.value = draft.title || '';
+      slugEl.value = draft.slug || '';
+      tagsEl.value = draft.tags || '';
+      excerptEl.value = draft.excerpt || '';
+      bodyEl.value = draft.body || '';
+      if (slugEl.value.trim()) slugTouched = true;
+    }
+  } catch (e) { /* 忽略损坏草稿 */ }
+  updateCount();
+
+  // ---------- GitHub API ----------
+  function api(path, opts) {
+    opts = opts || {};
+    var headers = {
+      'Accept': 'application/vnd.github+json',
+      'X-GitHub-Api-Version': '2022-11-28'
+    };
+    if (opts.token) headers['Authorization'] = 'Bearer ' + opts.token;
+    if (opts.body) headers['Content-Type'] = 'application/json';
+    return fetch(API + path, {
+      method: opts.method || 'GET',
+      headers: headers,
+      body: opts.body ? JSON.stringify(opts.body) : undefined
+    }).then(function (res) {
+      if (res.status === 204) return null;
+      return res.text().then(function (text) {
+        var data = text ? JSON.parse(text) : null;
+        if (!res.ok) throw new Error((data && data.message ? data.message : 'GitHub API ' + res.status));
+        return data;
+      });
+    });
+  }
+  function getToken() {
+    var t = tokenEl.value.trim();
+    if (t) localStorage.setItem('publish_token', t);
+    return t;
+  }
+  $('#test').addEventListener('click', function () {
+    var token = getToken();
+    if (!token) return fail('请先填写 GitHub Token');
+    setStatus('正在连接…');
+    logEl.textContent = '';
+    api('/repos/' + OWNER + '/' + REPO, { token: token }).then(function (repo) {
+      var canWrite = repo.permissions && repo.permissions.push;
+      log('✓ 仓库：' + repo.full_name);
+      log(canWrite ? '✓ 具备写入权限' : '✗ 该 Token 没有写入权限');
+      setStatus(canWrite ? '连接正常，可以发布' : '缺少 Contents 写入权限', canWrite ? 'ok' : 'err');
+    }).catch(function (err) { fail('连接失败：' + err.message); });
+  });
+
+  // ---------- 发布 ----------
+  function plainText(md) {
+    return md
+      .replace(/```[\s\S]*?```/g, ' ')
+      .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
+      .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+      .replace(/[#>*_`~|-]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+  function q(s) {
+    return '"' + String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"';
+  }
+  function buildMarkdown(slug, coverPath) {
+    var title = titleEl.value.trim();
+    var body = bodyEl.value.trim();
+    var tags = tagsEl.value.split(/[,，\s]+/).map(function (t) { return t.trim(); }).filter(Boolean);
+    var excerpt = excerptEl.value.trim() || (plainText(body).slice(0, 120) + '…');
+    var d = new Date();
+    var date = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    var lines = [
+      '---',
+      'title: ' + q(title),
+      'date: ' + date,
+      'tags: [' + tags.map(q).join(', ') + ']',
+      'excerpt: ' + q(excerpt)
+    ];
+    if (coverPath) lines.push('cover: ' + coverPath);
+    lines.push('---', '', body, '');
+    return lines.join('\n');
+  }
+
+  function commitFiles(token, slug, mdText) {
+    var parentSha, parentTree;
+    log('→ 读取仓库当前状态…');
+    return api('/repos/' + OWNER + '/' + REPO + '/git/ref/heads/' + BRANCH, { token: token })
+      .then(function (ref) {
+        parentSha = ref.object.sha;
+        return api('/repos/' + OWNER + '/' + REPO + '/git/commits/' + parentSha, { token: token });
+      })
+      .then(function (commit) {
+        parentTree = commit.tree.sha;
+        var blobs = [
+          { path: 'content/posts/' + slug + '.md', text: mdText }
+        ];
+        if (state.cover) {
+          blobs.push({ path: 'assets/covers/' + slug + '.webp', bytes: state.cover });
+        }
+        log('→ 上传 ' + blobs.length + ' 个文件…');
+        return Promise.all(blobs.map(function (b) {
+          var content = b.bytes
+            ? b64FromBytes(new Uint8Array(b.bytes))
+            : b64Text(b.text);
+          return api('/repos/' + OWNER + '/' + REPO + '/git/blobs', {
+            method: 'POST', token: token,
+            body: { content: content, encoding: 'base64' }
+          }).then(function (blob) {
+            return { path: b.path, mode: '100644', type: 'blob', sha: blob.sha };
+          });
+        }));
+      })
+      .then(function (entries) {
+        log('→ 生成提交…');
+        return api('/repos/' + OWNER + '/' + REPO + '/git/trees', {
+          method: 'POST', token: token,
+          body: { base_tree: parentTree, tree: entries }
+        });
+      })
+      .then(function (tree) {
+        return api('/repos/' + OWNER + '/' + REPO + '/git/commits', {
+          method: 'POST', token: token,
+          body: {
+            message: '发布文章：' + titleEl.value.trim(),
+            tree: tree.sha,
+            parents: [parentSha]
+          }
+        });
+      })
+      .then(function (commit) {
+        return api('/repos/' + OWNER + '/' + REPO + '/git/refs/heads/' + BRANCH, {
+          method: 'PATCH', token: token,
+          body: { sha: commit.sha, force: false }
+        });
+      });
+  }
+
+  publishBtn.addEventListener('click', function () {
+    if (state.busy) return;
+    var title = titleEl.value.trim();
+    var body = bodyEl.value.trim();
+    var token = getToken();
+    logEl.textContent = '';
+    if (!title) return fail('请填写标题');
+    if (!body) return fail('正文不能为空');
+    if (!token) return fail('请填写 GitHub Token');
+    if (!state.cover) {
+      log('→ 未上传封面，自动生成中…');
+      setStatus('正在生成封面…');
+    }
+    state.busy = true;
+    publishBtn.disabled = true;
+    setStatus('发布中…');
+
+    var slug = pickSlug();
+    Promise.resolve()
+      .then(function () {
+        if (state.cover) return null;
+        return genAiCover().then(function (blob) {
+          showCover(blob, 'ai-cover.webp');
+          log('✓ AI 封面已生成');
+        }).catch(function (err) {
+          log('! 封面生成失败，将不带头图发布：' + err.message);
+        });
+      })
+      .then(function () {
+        var coverPath = state.cover ? 'assets/covers/' + slug + '.webp' : '';
+        var md = buildMarkdown(slug, coverPath);
+        return commitFiles(token, slug, md);
+      })
+      .then(function () {
+        log('✓ 已提交到 ' + OWNER + '/' + REPO);
+        log('✓ 文章地址：/posts/' + slug + '.html');
+        log('✓ GitHub Actions 构建约 1 分钟后生效');
+        setStatus('发布成功，约 1 分钟后上线', 'ok');
+        try { localStorage.removeItem('publish_draft'); } catch (e) { /* ignore */ }
+      })
+      .catch(function (err) {
+        fail(err.message);
+      })
+      .then(function () {
+        state.busy = false;
+        publishBtn.disabled = false;
+      });
+  });
+})();
+</script>
+</body>
+</html>

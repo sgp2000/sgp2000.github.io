@@ -392,6 +392,12 @@ async function main() {
     await copyDir(ASSETS_DIR, join(DIST_DIR, 'assets'));
   }
 
+  // 发布台（不参与导航与 sitemap，noindex）
+  const publishSrc = join(ROOT, 'tools', 'publish.html');
+  if (existsSync(publishSrc)) {
+    await copyFile(publishSrc, join(DIST_DIR, 'publish.html'));
+  }
+
   const path = '';
 
   // 首页
@@ -641,7 +647,7 @@ ${urls.map((u) => `  <url><loc>${escapeHtml(u.loc)}</loc><lastmod>${u.lastmod}</
   await writeFile(join(DIST_DIR, 'sitemap.xml'), sitemap, 'utf8');
 
   // robots
-  await writeFile(join(DIST_DIR, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${SITE.url}/sitemap.xml\n`, 'utf8');
+  await writeFile(join(DIST_DIR, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /publish.html\n\nSitemap: ${SITE.url}/sitemap.xml\n`, 'utf8');
 
   // IndexNow 验证密钥
   await writeFile(join(DIST_DIR, `${INDEXNOW_KEY}.txt`), INDEXNOW_KEY, 'utf8');
@@ -656,6 +662,9 @@ ${urls.map((u) => `  <url><loc>${escapeHtml(u.loc)}</loc><lastmod>${u.lastmod}</
 
 /assets/*
   Cache-Control: public, max-age=604800
+
+/publish.html
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://image.pollinations.ai; connect-src 'self' https://api.github.com https://image.pollinations.ai; font-src 'self'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'
 
 /search.json
   Cache-Control: public, max-age=3600

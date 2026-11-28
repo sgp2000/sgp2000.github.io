@@ -1,0 +1,42 @@
+name: Inbox 自动转换发布
+
+on:
+  push:
+    paths:
+      - 'inbox/**'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: inbox
+  cancel-in-progress: false
+
+jobs:
+  convert:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: 安装转换依赖
+        run: pip install --quiet "markitdown[all]" pillow requests
+
+      - name: 转换文档
+        run: python scripts/inbox.py
+
+      - name: 提交结果
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "没有需要提交的变更"
+            exit 0
+          fi
+          git commit -m "inbox: 自动转换并发布"
+          git push
