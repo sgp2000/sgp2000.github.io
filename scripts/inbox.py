@@ -101,6 +101,7 @@ def strip_leading_h1(md: str) -> tuple[str, str]:
 
 def plain_text(md: str) -> str:
     text = re.sub(r"```[\s\S]*?```", " ", md)
+    text = re.sub(r"<[^>]+>", " ", text)
     text = re.sub(r"!\[[^\]]*\]\([^)]*\)", " ", text)
     text = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", text)
     text = re.sub(r"[#>*_`~|-]", " ", text)
