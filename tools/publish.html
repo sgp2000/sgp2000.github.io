@@ -140,13 +140,14 @@ footer.foot a{color:var(--muted)}
     <h2><span class="num">3</span>正文</h2>
     <div class="body-head">
       <div class="btns">
-        <label class="btn" for="body-file">导入 Markdown 文件</label>
-        <input id="body-file" type="file" accept=".md,.markdown,.txt,text/markdown,text/plain" hidden>
+        <label class="btn" for="body-file">导入文档</label>
+        <input id="body-file" type="file" accept=".md,.markdown,.txt,.docx,.html,.htm,.pdf,.pptx,.ppt,.xlsx,.xls,.csv,.epub,.odt,.doc" hidden>
       </div>
       <span class="count" id="body-count">0 字</span>
     </div>
     <textarea id="body" placeholder="直接粘贴或书写 Markdown…"></textarea>
-    <p class="hint">Word / PDF / PPT 等文件，请到 <a href="#" id="inbox-link">inbox 上传入口</a> 投递，会自动转换。</p>
+    <p class="hint">Word / HTML 在本地直接转成 Markdown；PDF、PPT、Excel、EPUB 会提交后台转换，约 1–2 分钟自动发布。</p>
+    <p class="status" id="body-status"></p>
   </section>
 
   <section class="card">
@@ -173,6 +174,9 @@ footer.foot a{color:var(--muted)}
   </footer>
 </div>
 
+<script src="/assets/vendor/turndown.js"></script>
+<script src="/assets/vendor/turndown-plugin-gfm.js"></script>
+<script src="/assets/vendor/mammoth.browser.min.js"></script>
 <script>
 (function () {
   'use strict';
@@ -180,14 +184,14 @@ footer.foot a{color:var(--muted)}
   var API = 'https://api.github.com';
   var $ = function (s) { return document.querySelector(s); };
   var state = { cover: null, coverName: '', coverUrl: '', busy: false };
+  var importSlug = '', importImages = [];
 
   var titleEl = $('#title'), slugEl = $('#slug'), tagsEl = $('#tags'),
       excerptEl = $('#excerpt'), bodyEl = $('#body'), tokenEl = $('#token'),
       previewEl = $('#preview'), coverStatus = $('#cover-status'),
       clearBtn = $('#cover-clear'), statusEl = $('#status'), logEl = $('#log'),
-      bodyCount = $('#body-count'), publishBtn = $('#publish');
+      bodyCount = $('#body-count'), bodyStatus = $('#body-status'), publishBtn = $('#publish');
 
-  $('#inbox-link').href = 'https://github.com/' + OWNER + '/' + REPO + '/upload/main/inbox';
   tokenEl.value = localStorage.getItem('publish_token') || '';
 
   function log(msg) {
@@ -346,22 +350,114 @@ footer.foot a{color:var(--muted)}
     bodyCount.textContent = n + ' 字';
   }
   bodyEl.addEventListener('input', function () { updateCount(); autoSave(); });
+
+  // ---------- 文档转换 ----------
+  function setBodyStatus(msg, kind) {
+    bodyStatus.textContent = msg || '';
+    bodyStatus.className = 'status' + (kind ? ' ' + kind : '');
+  }
+  function mdFromHtml(html) {
+    var td = new window.TurndownService({ headingStyle: 'atx', codeBlockStyle: 'fenced', bulletListMarker: '-' });
+    if (window.turndownPluginGfm) td.use(window.turndownPluginGfm.gfm);
+    return td.turndown(html || '');
+  }
+  function applyImported(md, fallbackTitle) {
+    var h1 = '';
+    md = String(md || '').replace(/^\s*#\s+(.+?)\s*$/m, function (m, t) {
+      h1 = t.trim();
+      return '';
+    }).replace(/^\s*\n+/, '');
+    if (!titleEl.value.trim()) titleEl.value = h1 || fallbackTitle || '';
+    importSlug = pickSlug();
+    md = md.replace(/__IMG_(\d+)__/g, function (m, i) {
+      var im = importImages[parseInt(i, 10)];
+      return im && im.blob ? '/assets/inbox/' + importSlug + '/img-' + (parseInt(i, 10) + 1) + '.webp' : '';
+    });
+    bodyEl.value = md.trim();
+    updateCount();
+    autoSave();
+    if (!slugEl.value.trim()) {
+      slugEl.value = importSlug;
+      slugTouched = true;
+    }
+  }
+  function readMarkdownFile(file) {
+    return file.text().then(function (text) {
+      var title = '';
+      text = text.replace(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?/, function (m, fm) {
+        var tm = fm.match(/^title\s*:\s*["']?(.+?)["']?\s*$/m);
+        if (tm) title = tm[1].trim();
+        return '';
+      });
+      return { md: text, title: title };
+    });
+  }
+  function readDocx(file) {
+    if (!window.mammoth) return Promise.reject(new Error('文档转换库未加载，请强制刷新页面'));
+    importImages = [];
+    importSlug = '';
+    return file.arrayBuffer().then(function (buf) {
+      return window.mammoth.convertToHtml({ arrayBuffer: buf }, {
+        convertImage: window.mammoth.images.imgElement(function (image) {
+          var idx = importImages.length;
+          importImages.push({ blob: null });
+          return image.read('arraybuffer').then(function (ab) {
+            return toWebp(new Blob([ab], { type: image.contentType || 'image/png' }), 1120, 0.86);
+          }).then(function (webp) {
+            importImages[idx].blob = webp;
+            return { src: '__IMG_' + idx + '__' };
+          }).catch(function () {
+            return { src: '__IMG_' + idx + '__' };
+          });
+        })
+      });
+    }).then(function (res) {
+      return mdFromHtml(res.value);
+    });
+  }
+  function readHtmlFile(file) {
+    return file.text().then(function (txt) {
+      var doc = new DOMParser().parseFromString(txt, 'text/html');
+      doc.querySelectorAll('script,style,noscript,link,meta').forEach(function (n) { n.remove(); });
+      return mdFromHtml(doc.body ? doc.body.innerHTML : txt);
+    });
+  }
+  function uploadToInbox(file, token) {
+    if (!token) return Promise.reject(new Error('后台转换需要先填写第 4 区的 GitHub Token'));
+    var name = file.name.replace(/[\/\\]/g, '-');
+    return file.arrayBuffer().then(function (ab) {
+      return api('/repos/' + OWNER + '/' + REPO + '/contents/inbox/' + encodeURIComponent(name), {
+        method: 'PUT', token: token,
+        body: { message: 'inbox: ' + name, content: b64FromBytes(new Uint8Array(ab)) }
+      });
+    });
+  }
   $('#body-file').addEventListener('change', function (e) {
     var f = e.target.files && e.target.files[0];
     e.target.value = '';
     if (!f) return;
-    f.text().then(function (text) {
-      bodyEl.value = text.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, '');
-      updateCount();
-      // 从文件中提取标题
-      var m = text.match(/^---\r?\n([\s\S]*?)\r?\n---/);
-      if (m) {
-        var tm = m[1].match(/^title\s*:\s*["']?(.+?)["']?\s*$/m);
-        if (tm && !titleEl.value.trim()) titleEl.value = tm[1];
-      } else {
-        var h = text.match(/^#\s+(.+)$/m);
-        if (h && !titleEl.value.trim()) titleEl.value = h[1];
-      }
+    var ext = (f.name.split('.').pop() || '').toLowerCase();
+    var stem = f.name.replace(/\.[^.]+$/, '');
+    var local = ['md', 'markdown', 'txt', 'docx', 'html', 'htm'].indexOf(ext) !== -1;
+    setBodyStatus('正在处理 ' + f.name + '…');
+    var job;
+    if (ext === 'md' || ext === 'markdown' || ext === 'txt') {
+      job = readMarkdownFile(f).then(function (r) { applyImported(r.md, r.title || stem); });
+    } else if (ext === 'docx') {
+      job = readDocx(f).then(function (md) { applyImported(md, stem); });
+    } else if (ext === 'html' || ext === 'htm') {
+      job = readHtmlFile(f).then(function (md) { applyImported(md, stem); });
+    } else {
+      job = uploadToInbox(f, getToken()).then(function () {
+        setBodyStatus('已提交后台转换，约 1–2 分钟自动发布（标题取自文档）', 'ok');
+      });
+    }
+    Promise.resolve(job).then(function () {
+      if (!local) return;
+      importImages = importImages.filter(function (im) { return im.blob; });
+      setBodyStatus('已转换：' + f.name, 'ok');
+    }).catch(function (err) {
+      setBodyStatus(err.message, 'err');
     });
   });
 
@@ -447,9 +543,9 @@ footer.foot a{color:var(--muted)}
   function q(s) {
     return '"' + String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"';
   }
-  function buildMarkdown(slug, coverPath) {
+  function buildMarkdown(slug, coverPath, bodyText) {
     var title = titleEl.value.trim();
-    var body = bodyEl.value.trim();
+    var body = String(bodyText || '').trim();
     var tags = tagsEl.value.split(/[,，\s]+/).map(function (t) { return t.trim(); }).filter(Boolean);
     var excerpt = excerptEl.value.trim() || (plainText(body).slice(0, 120) + '…');
     var d = new Date();
@@ -481,6 +577,13 @@ footer.foot a{color:var(--muted)}
         ];
         if (state.cover) {
           blobs.push({ path: 'assets/covers/' + slug + '.webp', bytes: state.cover });
+        }
+        if (mdText.indexOf('/assets/inbox/' + slug + '/') !== -1) {
+          importImages.forEach(function (im, idx) {
+            if (im.blob) {
+              blobs.push({ path: 'assets/inbox/' + slug + '/img-' + (idx + 1) + '.webp', bytes: im.blob });
+            }
+          });
         }
         log('→ 上传 ' + blobs.length + ' 个文件…');
         return Promise.all(blobs.map(function (b) {
@@ -549,8 +652,12 @@ footer.foot a{color:var(--muted)}
         });
       })
       .then(function () {
+        var bodyText = bodyEl.value.trim();
+        if (importSlug && slug !== importSlug && bodyText.indexOf('/assets/inbox/' + importSlug + '/') !== -1) {
+          bodyText = bodyText.split('/assets/inbox/' + importSlug + '/').join('/assets/inbox/' + slug + '/');
+        }
         var coverPath = state.cover ? 'assets/covers/' + slug + '.webp' : '';
-        var md = buildMarkdown(slug, coverPath);
+        var md = buildMarkdown(slug, coverPath, bodyText);
         return commitFiles(token, slug, md);
       })
       .then(function () {
@@ -558,6 +665,8 @@ footer.foot a{color:var(--muted)}
         log('✓ 文章地址：/posts/' + slug + '.html');
         log('✓ GitHub Actions 构建约 1 分钟后生效');
         setStatus('发布成功，约 1 分钟后上线', 'ok');
+        importImages = [];
+        importSlug = '';
         try { localStorage.removeItem('publish_draft'); } catch (e) { /* ignore */ }
       })
       .catch(function (err) {
